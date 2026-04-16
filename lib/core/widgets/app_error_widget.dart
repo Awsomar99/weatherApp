@@ -10,8 +10,8 @@ class AppErrorWidget extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.onRetry,
-  });
-        // comment   
+  });     
+        // comment     Sec   git
   @override
   Widget build(BuildContext context) {
     return Center(
