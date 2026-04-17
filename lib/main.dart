@@ -35,8 +35,7 @@ class MyApp extends StatelessWidget {
         builder: (context, settingsViewModel, _) {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
-            themeMode:
-                settingsViewModel.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+            themeMode: settingsViewModel.isDarkMode ? ThemeMode.dark : ThemeMode.light,
             theme: ThemeData.light(),
             darkTheme: ThemeData.dark(),
             home: const SplashScreen(),

@@ -17,28 +17,21 @@ class WeatherInfoCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        gradient: const LinearGradient(
+          colors: [Color(0xFF15575D), Color(0xFF165A60)],
+        ),
         borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        
       ),
       child: Column(
         children: [
-          Icon(icon, size: 28),
+          Icon(icon, size: 28, color: Colors.white),
           const SizedBox(height: 10),
-          Text(title, style: const TextStyle(fontSize: 14)),
+          Text(title, style: const TextStyle(fontSize: 14, color: Colors.white)),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
           ),
         ],
       ),

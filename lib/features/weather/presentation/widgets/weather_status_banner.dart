@@ -28,7 +28,10 @@ class WeatherStatusBanner extends StatelessWidget {
             ),
             SizedBox(width: 12),
             Expanded(
-              child: Text('Refreshing weather...'),
+              child: Text(
+                'Refreshing weather...',
+                style: TextStyle(fontStyle: FontStyle.italic, color: Colors.black),
+                ),
             ),
           ],
         ),
@@ -39,15 +42,18 @@ class WeatherStatusBanner extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.orange.shade50,
+          color: Colors.grey.shade200,
           borderRadius: BorderRadius.circular(14),
         ),
         child: const Row(
           children: [
-            Icon(Icons.offline_bolt_outlined),
+            Icon(Icons.offline_bolt_outlined, size: 18, color: Colors.orange),
             SizedBox(width: 12),
             Expanded(
-              child: Text('Showing cached weather data'),
+              child: Text(
+                'Showing cached weather data',
+                style: TextStyle(fontStyle: FontStyle.italic, color: Colors.black),
+                ),
             ),
           ],
         ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:forecast/core/widgets/app_bar_widget.dart';
 import 'package:forecast/core/widgets/app_error_widget.dart';
+import 'package:forecast/features/settings/presentation/views/settings_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/widgets/app_empty_widget.dart';
@@ -13,7 +15,23 @@ class LocationSelectionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Select Location'), centerTitle: true),
+      appBar: CustomeAppBar(
+        title:  'Select Location', 
+        centerTitle: true, 
+        actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const SettingsScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.settings),
+          ),
+        ],
+        ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -24,7 +42,7 @@ class LocationSelectionScreen extends StatelessWidget {
                   controller: locationViewModel.searchController,
                   onChanged: (value) async {
                     await context.read<LocationViewModel>().searchLocations(
-                      value,
+                      value, 
                     );
                   },
                   onSubmitted: (value) async {
@@ -34,8 +52,9 @@ class LocationSelectionScreen extends StatelessWidget {
                     hintText: 'Search city or country',
                     prefixIcon: const Icon(Icons.search),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(20),
                     ),
+                    
                   ),
                 );
               },
@@ -170,21 +189,58 @@ class LocationSelectionScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _handleSearch(
+ Future<void> _handleSearch(
   BuildContext context,
   String value,
 ) async {
-  final vm = context.read<LocationViewModel>();
-  final trimmed = value.trim();
+  final locationVm = context.read<LocationViewModel>();
+  final weatherVm = context.read<WeatherViewModel>();
 
-  if (trimmed.isEmpty) return;
-
-  await vm.searchLocations(trimmed);
+  await locationVm.searchLocations(value);
 
   if (!context.mounted) return;
 
-  if (vm.searchResults.isEmpty && vm.errorMessage == null) {
+  final trimmed = value.trim().toLowerCase();
+
+  if (trimmed.isEmpty) return;
+
+  if (locationVm.searchResults.isEmpty && locationVm.errorMessage == null) {
     await _showCityNotFoundDialog(context);
+    return;
+  }
+
+  // Auto-select only when there is exactly one strong match
+  if (locationVm.searchResults.length == 1) {
+    final item = locationVm.searchResults.first;
+
+    final name = item.name.toLowerCase();
+    final country = item.country.toLowerCase();
+    final admin1 = item.admin1?.toLowerCase() ?? '';
+
+    final isStrongMatch =
+        name == trimmed ||
+        country == trimmed ||
+        admin1 == trimmed ||
+        name.contains(trimmed);
+
+    if (isStrongMatch) {
+      final selected = item.copyWith(isSelected: true);
+
+      await locationVm.selectLocation(selected);
+
+      if (!context.mounted) return;
+
+      await weatherVm.loadWeather(selected);
+
+      if (!context.mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const WeatherDashboardScreen(),
+        ),
+      );
+    }
   }
 }
 }

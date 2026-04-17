@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:forecast/core/widgets/app_bar_widget.dart';
 import 'package:forecast/core/widgets/app_error_widget.dart';
 import 'package:forecast/features/weather/presentation/viewmodels/settings_viewmodel.dart';
 import 'package:provider/provider.dart';
@@ -21,33 +22,27 @@ class WeatherDashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final weatherViewModel = context.watch<WeatherViewModel>();
-    final locationViewModel = context.watch<LocationViewModel>();
-    final settingsViewModel = context.watch<SettingsViewModel>();
-
-    final weather = weatherViewModel.weather;
-    final selectedLocation = locationViewModel.selectedLocation;
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Weather Dashboard'),
+      appBar: CustomeAppBar(
+        title: 'Weather Dashboard',
         centerTitle: true,
         actions: [
           IconButton(
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const SettingsScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
               );
             },
             icon: const Icon(Icons.settings),
           ),
         ],
       ),
-      body: Builder(
-        builder: (context) {
+      body: Consumer2<WeatherViewModel, LocationViewModel>(
+        builder: (context, weatherViewModel, locationViewModel, _) {
+          final weather = weatherViewModel.weather;
+          final selectedLocation = locationViewModel.selectedLocation;
+
           if (weatherViewModel.isLoading && weather == null) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -86,16 +81,18 @@ class WeatherDashboardScreen extends StatelessWidget {
             );
           }
 
-          final weatherDescription =
-              WeatherCodeMapper.getDescription(weather.currentWeatherCode);
-          final weatherIcon =
-              WeatherCodeMapper.getIcon(weather.currentWeatherCode);
+          final weatherDescription = WeatherCodeMapper.getDescription(
+            weather.currentWeatherCode,
+          );
+          final weatherIcon = WeatherCodeMapper.getIcon(
+            weather.currentWeatherCode,
+          );
 
           return RefreshIndicator(
             onRefresh: () async {
-              await context
-                  .read<WeatherViewModel>()
-                  .refreshWeather(selectedLocation);
+              await context.read<WeatherViewModel>().refreshWeather(
+                selectedLocation,
+              );
             },
             child: ListView(
               padding: const EdgeInsets.all(16),
@@ -107,50 +104,66 @@ class WeatherDashboardScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF5B8DEF),
-                        Color(0xFF7B61FF),
-                      ],
+                      colors: [Color(0xFF15575D), Color(0xFF165A60)],
                     ),
                   ),
                   child: Column(
                     children: [
-                      Icon(
-                        weatherIcon,
-                        color: Colors.white,
-                        size: 56,
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                          Text(
+                            '${weather.location.name}, ${weather.location.country}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        weather.location.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
+                      Padding(
+                        padding: const EdgeInsets.only(left: 25.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          children: [
+                            Text(
+                          'Last updated: ${AppDateFormatter.formatLastUpdated(weather.lastUpdated)}',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        weather.location.country,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 16,
-                        ),
+                      
+                      SizedBox(height: 12),
+                       Selector<SettingsViewModel, String>(
+                        selector: (_, vm) => vm.temperatureUnit,
+                        builder: (context, unit, _) {
+                          return Text(
+                            TemperatureConverter.format(
+                              weather.currentTemperature,
+                              unit: unit,
+                              fractionDigits: 1,
+                            ),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 54,
+                              fontWeight: FontWeight.bold,
+                            
+                            ),
+                          );
+                        },
                       ),
-                      const SizedBox(height: 20),
-                      Text(
-                        TemperatureConverter.format(
-                          weather.currentTemperature,
-                          unit: settingsViewModel.temperatureUnit,
-                          fractionDigits: 1,
-                        ),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 54,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
+                      Icon(weatherIcon, color: Colors.white, size: 56),
+                      const SizedBox(height: 5),
                       Text(
                         weatherDescription,
                         style: const TextStyle(
@@ -158,15 +171,8 @@ class WeatherDashboardScreen extends StatelessWidget {
                           fontSize: 16,
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      Text(
-                        'Last updated: ${AppDateFormatter.formatLastUpdated(weather.lastUpdated)}',
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
+                      
+                      
                     ],
                   ),
                 ),
@@ -184,17 +190,24 @@ class WeatherDashboardScreen extends StatelessWidget {
                     Expanded(
                       child: WeatherInfoCard(
                         title: 'Wind',
-                        value: '${weather.currentWindSpeed.toStringAsFixed(1)} km/h',
+                        value:
+                            '${weather.currentWindSpeed.toStringAsFixed(1)} km/h',
                         icon: Icons.air,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
+                Divider(),
+                const SizedBox(height: 18),
                 Row(
                   children: [
                     Expanded(
                       child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          backgroundColor: Colors.grey.shade200,
+                        ),
                         onPressed: () {
                           Navigator.push(
                             context,
@@ -203,12 +216,19 @@ class WeatherDashboardScreen extends StatelessWidget {
                             ),
                           );
                         },
-                        child: const Text('Hourly Forecast'),
+                        child: const Text(
+                          'Hourly Forecast',
+                          style: TextStyle(color: Colors.black),
+                          ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          backgroundColor: Colors.grey.shade200,
+                        ),
                         onPressed: () {
                           Navigator.push(
                             context,
@@ -217,13 +237,20 @@ class WeatherDashboardScreen extends StatelessWidget {
                             ),
                           );
                         },
-                        child: const Text('Daily Forecast'),
+                        child: const Text(
+                          'Daily Forecast',
+                          style: TextStyle(color: Colors.black),
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                OutlinedButton(
+                ElevatedButton(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    backgroundColor: Colors.grey.shade200,
+                  ),
                   onPressed: () {
                     Navigator.pushReplacement(
                       context,
@@ -232,7 +259,10 @@ class WeatherDashboardScreen extends StatelessWidget {
                       ),
                     );
                   },
-                  child: const Text('Change Location'),
+                  child: const Text(
+                    'Change Location',
+                    style: TextStyle(color: Colors.black),
+                    ),
                 ),
               ],
             ),
